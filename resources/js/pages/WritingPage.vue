@@ -4,6 +4,7 @@ import 'quill/dist/quill.snow.css';
 
 const props = defineProps({
     selectedChapter: Object,
+    wordCount: Number,
     isSaving: Boolean,
     isDirty: Boolean,
     isHeadingFaded: Boolean,
@@ -63,6 +64,10 @@ watch(() => props.selectedChapter, () => {
             <div class="flex items-center justify-between">
                 <p class="text-xs uppercase tracking-[0.3em] text-ink/50">Editor</p>
                 <div class="flex items-center gap-2 text-xs text-ink/50">
+                    <span v-if="selectedChapter" class="tabular-nums">
+                        {{ (wordCount ?? 0).toLocaleString() }} {{ wordCount === 1 ? 'word' : 'words' }}
+                    </span>
+                    <span v-if="selectedChapter" class="text-ink/25">·</span>
                     <span v-if="selectedChapter">
                         {{ isSaving ? 'Saving…' : isDirty ? 'Unsaved changes' : 'Saved' }}
                     </span>

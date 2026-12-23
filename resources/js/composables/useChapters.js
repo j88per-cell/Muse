@@ -1,5 +1,17 @@
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useApi } from './useApi';
+
+// Whitespace-separated tokens that contain at least one letter or digit,
+// so stray punctuation like a spaced em dash isn't counted as a word.
+export function countWords(text) {
+    if (!text) {
+        return 0;
+    }
+    return text
+        .trim()
+        .split(/\s+/)
+        .filter((token) => /[\p{L}\p{N}]/u.test(token)).length;
+}
 
 export function useChapters(selectedBookId) {
     const chapters = ref([]);
@@ -30,6 +42,31 @@ export function useChapters(selectedBookId) {
 
     const selectedChapter = computed(() => {
         return chapters.value.find((chapter) => chapter.id === selectedChapterId.value) || null;
+    });
+
+    // Live count for the chapter open in the editor; null means "use saved content".
+    const liveWordCount = ref(null);
+    watch(selectedChapterId, () => {
+        liveWordCount.value = null;
+    });
+
+    const chapterWordCounts = computed(() => {
+        const counts = {};
+        for (const chapter of chapters.value) {
+            counts[chapter.id] =
+                chapter.id === selectedChapterId.value && liveWordCount.value !== null
+                    ? liveWordCount.value
+                    : countWords(chapter.content);
+        }
+        return counts;
+    });
+
+    const bookWordCounts = computed(() => {
+        const totals = {};
+        for (const chapter of chapters.value) {
+            totals[chapter.book_id] = (totals[chapter.book_id] || 0) + chapterWordCounts.value[chapter.id];
+        }
+        return totals;
     });
 
     const loadChapters = async () => {
@@ -103,6 +140,9 @@ export function useChapters(selectedBookId) {
         selectedChapter,
         filteredChapters,
         chaptersByBook,
+        liveWordCount,
+        chapterWordCounts,
+        bookWordCounts,
         titleDraft,
         positionDraft,
         loadChapters,

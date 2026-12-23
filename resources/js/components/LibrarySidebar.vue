@@ -6,6 +6,8 @@ const props = defineProps({
     selectedBookId: [String, Number],
     openBooks: Object,
     chaptersByBook: Object,
+    chapterWordCounts: Object,
+    bookWordCounts: Object,
     charactersByBook: Object,
     notesByBook: Object,
     bookCharactersOpen: Object,
@@ -82,6 +84,13 @@ const emit = defineEmits([
                         >
                             <span class="text-lg">📁</span>
                             <span class="truncate">{{ book.title }}</span>
+                            <span
+                                class="ml-auto shrink-0 text-[0.65rem] tabular-nums"
+                                :class="selectedBookId === book.id ? 'text-paper/60' : 'text-ink/40'"
+                                :title="`${(bookWordCounts?.[book.id] ?? 0).toLocaleString()} words`"
+                            >
+                                {{ (bookWordCounts?.[book.id] ?? 0).toLocaleString() }}
+                            </span>
                         </button>
                         <button
                             class="rounded-full border border-ink/20 px-2 py-1 text-[0.6rem] uppercase tracking-[0.18em] text-ink/60"
@@ -119,6 +128,13 @@ const emit = defineEmits([
                                 >
                                     <span>📄</span>
                                     <span class="truncate">{{ chapter.title }}</span>
+                                    <span
+                                        class="ml-auto shrink-0 text-[0.6rem] tabular-nums"
+                                        :class="selectedChapterId === chapter.id && mode === 'writing' ? 'text-paper/60' : 'text-ink/35'"
+                                        :title="`${(chapterWordCounts?.[chapter.id] ?? 0).toLocaleString()} words`"
+                                    >
+                                        {{ (chapterWordCounts?.[chapter.id] ?? 0).toLocaleString() }}
+                                    </span>
                                 </button>
                                 <button
                                     class="rounded-full border border-ink/20 px-2 py-1 text-[0.55rem] uppercase tracking-[0.18em] text-ink/50"
