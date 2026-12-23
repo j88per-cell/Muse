@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useBooks } from '../composables/useBooks';
-import { useChapters } from '../composables/useChapters';
+import { useChapters, countWords } from '../composables/useChapters';
 import { useCharacters } from '../composables/useCharacters';
 import { useNotes } from '../composables/useNotes';
 import { useSettings } from '../composables/useSettings';
@@ -37,6 +37,9 @@ const {
     selectedChapter,
     filteredChapters,
     chaptersByBook,
+    liveWordCount,
+    chapterWordCounts,
+    bookWordCounts,
     titleDraft,
     positionDraft,
     loadChapters,
@@ -168,11 +171,25 @@ const queueContentSave = () => {
     }, 900);
 };
 
+let liveWordCountTimer = null;
+const queueLiveWordCount = () => {
+    clearTimeout(liveWordCountTimer);
+    const chapterId = selectedChapterId.value;
+    liveWordCountTimer = setTimeout(() => {
+        if (editorInstance.value && selectedChapterId.value === chapterId) {
+            liveWordCount.value = countWords(editorInstance.value.getText());
+        }
+    }, 250);
+};
+
 const handleEnsureEditor = async () => {
     const hadEditor = !!editorInstance.value;
     await ensureEditor();
     if (!hadEditor && editorInstance.value) {
-        onTextChange(() => queueContentSave());
+        onTextChange(() => {
+            queueContentSave();
+            queueLiveWordCount();
+        });
         onSelectionChange();
     }
 };
@@ -418,6 +435,8 @@ watch(selectedNoteId, () => {
                 :selected-book-id="selectedBookId"
                 :open-books="openBooks"
                 :chapters-by-book="chaptersByBook"
+                :chapter-word-counts="chapterWordCounts"
+                :book-word-counts="bookWordCounts"
                 :characters-by-book="charactersByBook"
                 :notes-by-book="notesByBook"
                 :book-characters-open="bookCharactersOpen"
@@ -448,6 +467,7 @@ watch(selectedNoteId, () => {
             <WritingPage
                 v-show="mode === 'writing'"
                 :selected-chapter="selectedChapter"
+                :word-count="selectedChapter ? chapterWordCounts[selectedChapter.id] : 0"
                 :is-saving="isSaving"
                 :is-dirty="isDirty"
                 :is-heading-faded="isHeadingFaded"
